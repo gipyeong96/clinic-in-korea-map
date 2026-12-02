@@ -192,6 +192,9 @@ export default async function ClinicDetail({ params }: ClinicDetailProps) {
           <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900"><MapPin aria-hidden="true" className="h-5 w-5 text-blue-700"/>Plan your visit</h2>
           <p className="text-sm font-medium select-all">{address||'Address not provided'}</p>
           <ClinicContact clinic={clinic} />
+          {clinic.id === '231ddfb9-0676-4391-886c-a50ff0cd459f' && clinic.address_ko?.includes('구남로 21,') && (
+            <p className="text-sm text-slate-700">About a 4-minute walk from Exit 3 of Haeundae Station (Busan Metro Line 2).</p>
+          )}
           {typeof clinic.latitude === 'number' && typeof clinic.longitude === 'number'
             && Math.abs(clinic.latitude) <= 90 && Math.abs(clinic.longitude) <= 180
             && clinic.latitude !== 0 && clinic.longitude !== 0 && (
