@@ -35,6 +35,14 @@ import conditionPilot from '@/lib/hira-condition-pilot.json';
 
 // Generate only requested public profiles, then reuse HTML/RSC for six hours, matching the profile data cache.
 export const revalidate = 21600;
+
+const relocatedClinicHiraCode = 'JDQ4MTAxMiM1MSMkMiMkMCMkMDAkNDgxOTYxIzUxIyQyIyQxIyQwMCQzNjEyMjIjNTEjJDEjJDIjJDgz';
+const relocatedClinicId = '231ddfb9-0676-4391-886c-a50ff0cd459f';
+
+function readClinicProfile(id: string) {
+  // Use the record ID to refresh this clinic without invalidating other profiles.
+  return getClinicByIdForPage(id === relocatedClinicHiraCode ? relocatedClinicId : id);
+}
 export function generateStaticParams(){return [];}
 
 interface ClinicDetailProps {
@@ -42,7 +50,7 @@ interface ClinicDetailProps {
 }
 
 export async function generateMetadata({ params }: ClinicDetailProps) {
-  const clinic = await getClinicByIdForPage(params.id);
+  const clinic = await readClinicProfile(params.id);
   if (!clinic) return { title: 'Clinic Not Found' };
 
   return {
@@ -62,7 +70,7 @@ export default async function ClinicDetail({ params }: ClinicDetailProps) {
   if(canonicalId!==params.id){
     permanentRedirect(`/clinics/detail/${canonicalId}`);
   }
-  const clinic = await getClinicByIdForPage(params.id);
+  const clinic = await readClinicProfile(params.id);
   if (!clinic) return notFound();
 
   const region=clinicRegion(clinic);
@@ -192,7 +200,7 @@ export default async function ClinicDetail({ params }: ClinicDetailProps) {
           <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900"><MapPin aria-hidden="true" className="h-5 w-5 text-blue-700"/>Plan your visit</h2>
           <p className="text-sm font-medium select-all">{address||'Address not provided'}</p>
           <ClinicContact clinic={clinic} />
-          {clinic.id === '231ddfb9-0676-4391-886c-a50ff0cd459f' && clinic.address_ko?.includes('구남로 21,') && (
+          {clinic.id === relocatedClinicId && clinic.address_ko?.includes('구남로 21,') && (
             <p className="text-sm text-slate-700">About a 4-minute walk from Exit 3 of Haeundae Station (Busan Metro Line 2).</p>
           )}
           {typeof clinic.latitude === 'number' && typeof clinic.longitude === 'number'
