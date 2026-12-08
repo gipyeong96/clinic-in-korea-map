@@ -6,15 +6,27 @@ import {PAGE_SIZE} from './pagination';
 
 class ClinicProfileMissing extends Error {}
 
-const readPublicClinicProfile = unstable_cache(
-  async (id: string) => {
-    const clinic = await getClinicById(id, { throwOnError: true, detailPage: true });
-    if (!clinic) throw new ClinicProfileMissing();
-    return clinic;
-  },
-  ['public-clinic-detail-v1'],
-  { revalidate: 6 * 60 * 60, tags: ['public-clinic-detail'] },
-);
+const pilotProfileIds = new Set(['goldman-gangnam', 'goldman-seoulyeok']);
+
+async function loadClinicProfile(id: string) {
+  const clinic = await getClinicById(id, { throwOnError: true, detailPage: true });
+  if (!clinic) throw new ClinicProfileMissing();
+  return clinic;
+}
+
+const readStandardProfile = unstable_cache(loadClinicProfile, ['public-clinic-detail-v1'], {
+  revalidate: 6 * 60 * 60,
+  tags: ['public-clinic-detail'],
+});
+
+function readPublicClinicProfile(id: string) {
+  if (!pilotProfileIds.has(id)) return readStandardProfile(id);
+
+  return unstable_cache(loadClinicProfile, ['public-clinic-detail-pilot-v1'], {
+    revalidate: 24 * 60 * 60,
+    tags: [`public-clinic-detail:${id}`],
+  })(id);
+}
 
 const pendingProfiles = new Map<string, ReturnType<typeof readPublicClinicProfile>>();
 
