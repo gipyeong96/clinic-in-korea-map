@@ -16,9 +16,21 @@ const readPublicClinicProfile = unstable_cache(
   { revalidate: 6 * 60 * 60, tags: ['public-clinic-detail'] },
 );
 
+const pendingProfiles = new Map<string, ReturnType<typeof readPublicClinicProfile>>();
+
+function sharedPublicClinicProfile(id: string) {
+  const pending = pendingProfiles.get(id);
+  if (pending) return pending;
+
+  // Concurrent cold renders can miss the shared cache before the first read finishes.
+  const read = readPublicClinicProfile(id).finally(() => pendingProfiles.delete(id));
+  pendingProfiles.set(id, read);
+  return read;
+}
+
 export const getClinicByIdForPage = cache(async (id: string) => {
   try {
-    return await readPublicClinicProfile(id);
+    return await sharedPublicClinicProfile(id);
   } catch (error) {
     if (error instanceof ClinicProfileMissing) return null;
     throw error;
