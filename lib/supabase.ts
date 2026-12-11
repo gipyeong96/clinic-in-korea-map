@@ -187,10 +187,15 @@ export async function getClinicById(id: string, options:{throwOnError?:boolean; 
   const clinicQuery = () => options.detailPage
     ? supabase.from('clinics').select('id, hira_code, name_en, name_ko, address_ko, address_en, telephone, latitude, longitude, is_premium, has_specialist, public_equipment, premium_data, departments, department_source, foreign_patient_registration, categories(name_en, slug), locations(name_en, slug)')
     : supabase.from('clinics').select('*, categories(*), locations(*)');
+  // Public ISR retries on a later visit, so bound each upstream attempt here.
+  const readSingle = (query: ReturnType<typeof clinicQuery>) => {
+    if (options.detailPage) query.retry(false).abortSignal(AbortSignal.timeout(8_000));
+    return query.single();
+  };
   const record=unifiedClinicRecord(id);
   if(record){
     const fallback=mockClinics.find(c=>c.id===record.id)||additionalGoldmanClinic(record.id);
-    const {data,error}=await clinicQuery().eq('hira_code',record.hira).single();
+    const {data,error}=await readSingle(clinicQuery().eq('hira_code',record.hira));
     if(error&&options.throwOnError&&error.code!=='PGRST116')throw new Error('Unable to refresh clinic profile');
     // Public evidence stays attached to its original source. Branch contact and
     // visit details come from the verified English branch directory.
@@ -211,7 +216,7 @@ export async function getClinicById(id: string, options:{throwOnError?:boolean; 
   } else {
     query = query.eq('hira_code', id);
   }
-  const { data, error } = await query.single();
+  const { data, error } = await readSingle(query);
   if (error) {
     // ISR must retain the last good page on outages, never replace it with 404.
     if(options.throwOnError&&error.code!=='PGRST116')throw new Error('Unable to refresh clinic profile');

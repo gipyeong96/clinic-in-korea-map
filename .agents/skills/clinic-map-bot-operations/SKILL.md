@@ -12,3 +12,5 @@ description: Diagnose GA4 spikes, review Vercel crawler traffic and balance host
 - 변경 전후 같은 길이의 기간과 요일을 비교한다. Vercel에서는 봇별 요청·차단, 전송량, 페이지 재생성 사용량을 보고, Search Console과 GA4에서는 자연검색 클릭과 환자 행동을 확인한다. 정상 접근이나 검색 노출에 영향이 발견되면 해당 규칙을 되돌린다.
 - GA4의 `/measure/*`는 실제 URL 대신 보내는 화면 유형이다. 병원명·ID·지역명·진료과·검색어·쿼리 문자열을 GA4로 보내지 않는다. Vercel에는 실제 요청 경로가 기록된다. 시간대와 집계 단위를 맞춰 비교하고 GA4 세션과 CDN 요청을 같은 수치로 해석하지 않는다.
 
+
+- 상세 캐시 시험 범위와 병원별 갱신, Supabase 지연 시 검증은 [검색 유입과 봇 운영](../../../docs/search-and-bot-operations.md#상세-페이지-캐시와-db-장애-대응)을 따른다.
