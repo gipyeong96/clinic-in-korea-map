@@ -1,6 +1,6 @@
 ---
 name: clinic-map-bot-operations
-description: Diagnose GA4 spikes, review Vercel crawler traffic and balance hosting cost with SEO and AI search for the English Korea Clinic Map.
+description: Diagnose English Korea Clinic Map incidents, Supabase timeouts, Vercel Firewall and suspected bot traffic, HTTP 200 error pages, GA4 spikes, and hosting cost anomalies.
 ---
 
 # 영문 기평헬스 맵 검색 유입과 봇 운영
@@ -14,3 +14,6 @@ description: Diagnose GA4 spikes, review Vercel crawler traffic and balance host
 
 
 - 상세 캐시 시험 범위와 병원별 갱신, Supabase 지연 시 검증은 [검색 유입과 봇 운영](../../../docs/search-and-bot-operations.md#상세-페이지-캐시와-db-장애-대응)을 따른다.
+
+- 장애·봇 신고 시 [방화벽·자동화 트래픽·장애 진단](../../../docs/search-and-bot-operations.md#방화벽자동화-트래픽장애-진단)을 먼저 읽는다.
+- 역 주변 장애의 UTC 구간 집계는 [읽기 전용 SQL](../../../scripts/diagnostics/station-search-incident.sql)을 사용한다. HTTP 상태와 본문, 게이트웨이와 DB, 실측과 추정을 각각 확인하고 공유한다.
