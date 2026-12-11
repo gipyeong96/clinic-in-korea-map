@@ -12,3 +12,13 @@
 - 24시간 시험은 골드만 강남·서울역 상세 두 곳에 적용했다. 다른 공개 상세의 기준은 6시간이다. 첫 적용 후 강남만 `public-clinic-detail:goldman-gangnam` 태그로 갱신해 강남 `STALE → HIT`, 서울역 `HIT`를 운영 도메인에서 확인했다. 지점 정보 변경 시 해당 지점 태그만 무효화하고 다음 방문 이후 응답을 확인한다.
 - DB 대기 비용은 Vercel 함수 메모리와 Supabase의 시간대별 응답 코드·지연을 대조한다. 12/10~11 급증 때 상세 키는 모두 인덱스가 있었고 REST 503·504·522가 함께 증가했다. DB 장애의 근본 원인은 미확정이다.
 - 공개 상세의 Supabase 요청은 8초 한 번으로 제한한다. 정상 본문 캐시가 있는 페이지는 일시 오류에 캐시를 404로 바꾸지 않는다. 배포 후 상세·목록·지도 정상 응답, 시간 초과, 5xx, Vercel 메모리 비용을 비교한다. 24시간 캐시 시험에서 비용 절감액은 아직 확인되지 않았다.
+
+## 비용과 캐시 시험 비교
+
+- Vercel 팀 초과 사용료와 프로젝트 태그별 함수 메모리 비용을 함께 기록한다. Supabase는 같은 UTC 기간의 요청 수, 5xx, 업스트림 응답 8초 이상을 아래 기준으로 집계한다. 업스트림 지연 건수는 앱 타임아웃의 직접 집계와 구분한다.
+- 24시간 상세 시험을 공개 연락처와 좌표가 있는 비프리미엄 의료기관 10곳에 추가했다. 최근 24시간 정상 상세 DB 조회 상위 중 선정했으며 개별 조회는 2~4건이었다. 날짜·요일을 맞춰 비교하고 `public-clinic-detail:<공개 상세 ID>`로 해당 기관만 갱신한다.
+- 강남역·잠실역 전체 및 비뇨의학과 기본 1km 첫 페이지는 60초간 캐시한다. 검색어, 필터, 다른 반경, 다음 페이지와 GPS 검색은 기존 경로를 사용한다. RPC 로그에서는 세부 입력별 반복 여부를 확인할 수 없어 두 역에서 시험한다.
+
+```sql
+SELECT multiIf(log_attributes['request.path']='/rest/v1/rpc/nearby_clinics_page','station_rpc',log_attributes['request.path']='/rest/v1/clinics' AND position(log_attributes['request.url'],'select=id%2Chira_code%2Cname_en')>0,'detail_fields','other') AS route_group, count() AS requests, countIf(log_attributes['response.status_code'] LIKE '5%') AS failures, countIf(toFloat64OrZero(log_attributes['response.origin_time'])>=8000) AS upstream_8s_or_more FROM logs WHERE source='edge_logs' GROUP BY route_group ORDER BY route_group
+```

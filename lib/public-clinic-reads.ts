@@ -6,7 +6,20 @@ import {PAGE_SIZE} from './pagination';
 
 class ClinicProfileMissing extends Error {}
 
-const pilotProfileIds = new Set(['goldman-gangnam', 'goldman-seoulyeok']);
+const pilotProfileIds = new Set([
+  'goldman-gangnam',
+  'goldman-seoulyeok',
+  'JDU4MTI3MSM1MSMkMiMkMCMkMDAkNDgxOTYxIzQxIyQxIyQ3IyQwMyQyNjE0ODEjODEjJDEjJDYjJDgz',
+  'JDQ4MTYyMiM1MSMkMSMkMCMkODkkMzgxMzUxIzExIyQxIyQ3IyQ2MiQzNjE0ODEjNjEjJDEjJDQjJDgz',
+  'JDQ4MTYyMiM1MSMkMSMkMCMkODkkMzgxMzUxIzExIyQxIyQzIyQ4OSQyNjEyMjIjNDEjJDEjJDgjJDgz',
+  'JDQ4MTYyMiM1MSMkMSMkMCMkODkkMzgxMzUxIzExIyQyIyQzIyQwMCQzNjE4MzIjNjEjJDEjJDgjJDgz',
+  'JDQ4MTYyMiM1MSMkMSMkOCMkODkkMzgxMzUxIzExIyQxIyQzIyQ4OSQzNjE4MzIjODEjJDEjJDYjJDgz',
+  'JDQ4MTAxMiM1MSMkMSMkMCMkMTMkMzgxMTkxIzExIyQxIyQzIyQ3MiQyNjE0ODEjODEjJDEjJDIjJDgz',
+  'JDQ4MTAxMiM1MSMkMSMkMCMkMTMkMzgxNzAyIzQxIyQxIyQ3IyQ5OSQzNjE0ODEjODEjJDEjJDYjJDgz',
+  'JDQ4MTAxMiM1MSMkMSMkMCMkMTMkMzgxNzAyIzUxIyQxIyQxIyQ5OSQyNjE4MzIjNzEjJDEjJDgjJDgz',
+  'JDQ4MTAxMiM1MSMkMSMkMCMkMTMkNDgxMzUxIzMxIyQxIyQzIyQ5OSQyNjE0ODEjODEjJDEjJDYjJDgz',
+  'JDQ4MTAxMiM1MSMkMSMkMCMkMTMkNDgxOTYxIzExIyQxIyQ3IyQ4MiQyNjE0ODEjODEjJDEjJDIjJDgz',
+]);
 
 async function loadClinicProfile(id: string) {
   const clinic = await getClinicById(id, { throwOnError: true, detailPage: true });
@@ -49,23 +62,25 @@ export const getClinicByIdForPage = cache(async (id: string) => {
   }
 });
 
-// Only finite, public, unfiltered first-page comparisons use a shared data cache.
-// Search terms, filters, later pages and GPS never enter it. Failures throw rather
-// than becoming cached empty lists. A failed refresh retains the last good data.
-const publicList=unstable_cache(async(location:string)=>getClinics({
- categorySlug:'urology',locationSlug:location,query:'',specialist:false,
- registered:false,limit:PAGE_SIZE+1,offset:0,radius:1000,
-}),['public-urology-list-v2-partner-first'],{revalidate:60});
+// Cache only public first pages. Search terms, filters and GPS bypass this cache.
+const stationCacheLocations = new Set(['gangnam-station', 'jamsil-station']);
+const publicList=unstable_cache(async(locationSlug:string,categorySlug:string)=>getClinics({
+ locationSlug,categorySlug,query:'',specialist:false,registered:false,
+ limit:PAGE_SIZE+1,offset:0,radius:1000,
+}),['public-clinic-list-v3-partner-first'],{revalidate:60});
 const pending=new Map<string,Promise<any[]>>();
-function sharedPublicList(location:string){
- const existing=pending.get(location);if(existing)return existing;
- const read=publicList(location).finally(()=>pending.delete(location));
- pending.set(location,read);return read;
+function sharedPublicList(location:string,category:string){
+ const key=JSON.stringify([location,category]);
+ const existing=pending.get(key);if(existing)return existing;
+ const read=publicList(location,category).finally(()=>pending.delete(key));
+ pending.set(key,read);return read;
 }
 const forRequest=cache(async(key:string)=>{
  const [categorySlug,locationSlug,query,specialist,registered,limit,offset,radius]=JSON.parse(key);
- if(categorySlug==='urology'&&Object.hasOwn(urologyAreas,locationSlug)&&!query&&!specialist&&!registered&&limit===PAGE_SIZE+1&&offset===0&&radius===1000){
-  return sharedPublicList(locationSlug);
+ const urologyArea=categorySlug==='urology'&&Object.hasOwn(urologyAreas,locationSlug);
+ const stationPilot=stationCacheLocations.has(locationSlug)&&(categorySlug==='all'||categorySlug==='urology');
+ if((urologyArea||stationPilot)&&!query&&!specialist&&!registered&&limit===PAGE_SIZE+1&&offset===0&&radius===1000){
+  return sharedPublicList(locationSlug,categorySlug);
  }
  return getClinics({categorySlug,locationSlug,query,specialist,registered,limit,offset,radius});
 });
