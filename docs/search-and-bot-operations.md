@@ -22,3 +22,10 @@
 ```sql
 SELECT multiIf(log_attributes['request.path']='/rest/v1/rpc/nearby_clinics_page','station_rpc',log_attributes['request.path']='/rest/v1/clinics' AND position(log_attributes['request.url'],'select=id%2Chira_code%2Cname_en')>0,'detail_fields','other') AS route_group, count() AS requests, countIf(log_attributes['response.status_code'] LIKE '5%') AS failures, countIf(toFloat64OrZero(log_attributes['response.origin_time'])>=8000) AS upstream_8s_or_more FROM logs WHERE source='edge_logs' GROUP BY route_group ORDER BY route_group
 ```
+
+### 도티 일일보고 기준
+
+- 한국시간으로 직전 완료 구간을 기록하고, Vercel과 Supabase는 같은 UTC 시작·종료로 조회한다. Vercel 일별 장부 경계가 한국 17시이면 맞춰 표시한다. 확정 장부와 최신 이메일 알림의 시점이 다르면 두 금액을 더하지 않는다.
+- **영문 맵 비용:** 프로젝트 태그의 함수 메모리, ISR 쓰기. **ICAM 팀 비용:** 기본료 제외 추가 사용료와 집계 시각. **Supabase:** 상세 조회와 역 주변 RPC의 요청·5xx·8초 이상 업스트림 응답, 전일 같은 길이와 비교. 접근 불가·집계 지연은 미확인으로 표시한다.
+- **캐시:** 상세 시험 12곳과 강남역·잠실역 첫 페이지의 정상 응답, 조회 추이, 장애 시나리오를 본다. 전체 역 주변 RPC 합계는 시험 경로만의 적중률이 아니다. 24시간 시험은 충분한 동기간 로그를 모은 뒤 확대한다.
+- **DB 보호:** 공개 상세와 역 기반 조회는 8초 응답 제한을 둔다. 역 기반 조회의 실패를 빈 결과로 캐시하지 않는다. GPS 검색은 별도 경로다.

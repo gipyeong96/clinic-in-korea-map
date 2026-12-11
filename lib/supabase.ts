@@ -138,7 +138,7 @@ export async function getClinics(params?: { categorySlug?: string, locationSlug?
       category_slug: params?.categorySlug || 'all', search_query: searchTerms(params?.query || '').join(' '),
       specialist_only: params?.specialist || false, result_limit: params?.limit || 100,
       ...(params?.offset!==undefined||params?.registered?{result_offset:params?.offset||0}:{}),
-    });
+    }).abortSignal(AbortSignal.timeout(8_000));
     if (error) throw new Error('Unable to load clinics near this station');
     return (data || []).map((clinic: any) => ({ ...clinic, station_name: station.name_en }));
   }
