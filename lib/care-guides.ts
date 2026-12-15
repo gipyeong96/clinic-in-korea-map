@@ -4,6 +4,7 @@ export const careGuides=[
  {slug:'understand-clinic-information',tag:'READING CLINIC INFORMATION',title:'What specialist and registration information means',description:'Understand reported departments, specialist counts and international-patient registration before comparing clinics.'},
  {slug:'choose-urology-clinic-gangnam',tag:'CHOOSING A CLINIC',title:'How to choose a urology clinic in Gangnam',description:'Compare reported specialists, services, location and what to confirm before visiting.'},
  {slug:'find-a-dentist-in-korea',tag:'FINDING A DENTIST',title:'How to find a dentist in Korea',description:'Find dental clinics near your location or station, compare directory information and prepare questions about language, appointments and costs.'},
+ {slug:'urology-clinic-near-jamsil-station',tag:'VISITING BY SUBWAY',title:'How to find a urology clinic near Jamsil Station',description:'Start from Jamsil Station or browse Jamsil-dong, then confirm the branch, appointment and language arrangements before you leave.'},
  {slug:'weekend-clinics-seoul',tag:'WEEKEND VISITS',title:'Finding Saturday and Sunday clinics in Seoul',description:'Search reported weekend hours in Gangnam-gu, Seocho-gu and the Jamsil area, and confirm reception before visiting.'},
 ];
 export function contextualCareGuides(context:{weekend?:string;department?:string;location?:string;specialist?:boolean;registered?:boolean;stage?:'results'|'profile'|'nearby'}){
