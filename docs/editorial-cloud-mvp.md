@@ -16,3 +16,7 @@
 저장소 루트에서 `docker build -f scripts/editorial/Dockerfile.smoke .`로 이미지를 빌드한다. 이 이미지는 별도 Cloud Run Job에서 수동 실행하고 태스크 1개, 재시도 0회로 설정한다. 기존 WordPress 서비스나 Scheduler에 연결하지 않는다. GSC 읽기 전용 OAuth 변수 세 개와 `CLINIC_MAP_SLACK_BOT_TOKEN`은 Secret Manager에서 주입한다. Slack 앱은 대상 사용자와 DM을 열고 메시지를 게시할 수 있어야 한다.
 
 실행 성공 로그와 개인 DM의 검증 메시지를 함께 확인한다. GSC 데이터가 비어 있으면 0행으로 보고하며, GSC 읽기 실패 시 Slack 발송 단계에 도달하지 않는다. Slack 응답에서 대상 개인 채널과 메시지 타임스탬프를 확인한 경우에만 성공으로 기록한다. 메시지에는 집계 기간과 행 수만 담는다. 이 검증으로 주제 선정·원고·PR 자동 생성이 가동된 것으로 처리하지 않는다.
+
+### Cloud Build로 이미지 빌드
+
+저장소 루트에서 `gcloud builds submit --config scripts/editorial/cloudbuild.smoke.yaml --substitutions=_IMAGE=<Artifact Registry 이미지 URI>`를 실행한다. 기존 Artifact Registry 저장소와 고유 이미지 태그를 지정한다. 이 설정은 이미지를 빌드하고 푸시하며 Cloud Run 서비스나 예약을 변경하지 않는다. 실행 계정에는 영문 맵 GSC 자격과 Slack 봇 토큰을 기존 운영 방식에 맞게 연결한 후 일회성 작업을 실행한다.
