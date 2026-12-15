@@ -1,5 +1,5 @@
-import re
 """Read Clinic Map search metrics for a fixed property and explicit pilot targets."""
+import re
 import datetime as dt
 import json
 import math
@@ -184,78 +184,7 @@ def editorial_candidates(token, start, end):
         'aggregationType': 'byPage', 'rowLimit': 100,
         'dimensionFilterGroups': [{'filters': [
             {'dimension': 'page', 'operator': 'includingRegex',
-             'expression': r'^https://map\.clinicinkorea\.com/guides/[a-z0-9-]+/?
-    names = ['CLINIC_MAP_GSC_CLIENT_ID', 'CLINIC_MAP_GSC_CLIENT_SECRET', 'CLINIC_MAP_GSC_REFRESH_TOKEN']
-    if any(not env.get(name) for name in names):
-        raise ReadFailure('MISSING_GSC_SECRET')
-    auth = request_json(TOKEN_ENDPOINT, {'client_id': env[names[0]], 'client_secret': env[names[1]],
-                        'refresh_token': env[names[2]], 'grant_type': 'refresh_token'}, form=True)
-    if auth.get('scope') != SCOPE or not auth.get('access_token'):
-        raise ReadFailure('READ_ONLY_SCOPE_NOT_CONFIRMED')
-    token = auth['access_token']
-    site = request_json(SITE_ENDPOINT, token=token)
-    if site.get('siteUrl') != SITE or site.get('permissionLevel') not in ('siteOwner','siteFullUser','siteRestrictedUser'):
-        raise ReadFailure('PROPERTY_ACCESS_NOT_CONFIRMED')
-    now = now or dt.datetime.now(dt.timezone.utc)
-    today = now.astimezone(ZoneInfo('America/Los_Angeles')).date()
-    start = today - dt.timedelta(days=35)
-    discovery = query(token, start, today, state='all', dimensions=['date'])
-    fallback = None
-    if not discovery.get('metadata', {}).get('first_incomplete_date'):
-        fallback = query(token, start, today - dt.timedelta(days=1), dimensions=['date']).get('rows', [])
-    end, source = final_day(today, discovery, fallback)
-    windows = {'recent7': (end-dt.timedelta(days=6), end),
-               'previous7': (end-dt.timedelta(days=13), end-dt.timedelta(days=7)),
-               'recent28': (end-dt.timedelta(days=27), end)}
-    periods = {name: period_result(a, b, query(token, a, b)) for name, (a, b) in windows.items()}
-    report = {'status':'success', 'property':SITE, 'scope':SCOPE, 'checkedAt':now.isoformat(),
-            'reportTimezone':'America/Los_Angeles', 'dataState':'final', 'finalDateSource':source,
-            'periods':periods, 'limitations':['No queries, page paths, conversions or index status collected.',
-                'External OAuth Testing refresh tokens expire after 7 days; reauthorization may be required.']}
-    if include_pilot:
-        report['keywordPilot'] = keyword_pilot(token, windows)
-        report['limitations'][0] = ('Pilot covers two exact queries only. Breakdowns are bounded to ten rows '
-                                    'per dimension and do not necessarily sum to query totals. '
-                                    'Page parameters are omitted. URL Inspection reports Google’s stored index.')
-    if include_editorial:
-        report['editorialCandidates'] = editorial_candidates(token, *windows['recent28'])
-        report['limitations'][0] += ' Editorial opt-in includes up to 100 finalized guide query/page rows.'
-    return report
-
-def markdown(report):
-    lines = ['# Clinic Map Search Console', '', f"Status: {report['status']}", f'Property: {SITE}', '']
-    if report['status'] != 'success':
-        return '\n'.join(lines + [f"Incomplete: {report['error']}", 'Existing development automation must remain unchanged.']) + '\n'
-    lines += ['Dates: America/Los_Angeles; finalized data.', '', '| Period | Dates | Clicks | Impressions | CTR | Avg position |', '|---|---|---:|---:|---:|---:|']
-    for name, period in report['periods'].items():
-        m = period['metrics']
-        values = f"{m['clicks']:g} | {m['impressions']:g} | {m['ctr']:.2%} | {m['position']:.2f}" if m else 'no rows | no rows | no rows | no rows'
-        lines.append(f"| {name} | {period['start']} – {period['end']} | {values} |")
-    if 'keywordPilot' in report:
-        lines.extend(pilot_markdown(report['keywordPilot']))
-    return '\n'.join(lines + ['', *report['limitations']]) + '\n'
-
-def main():
-    directory = Path(os.environ.get('GSC_REPORT_DIR', 'gsc-report'))
-    directory.mkdir(parents=True, exist_ok=True)
-    try:
-        report = collect(include_pilot=True)
-    except ReadFailure as error:
-        report = {'status':'incomplete', 'property':SITE, 'error':str(error)}
-    except Exception:
-        report = {'status':'incomplete', 'property':SITE, 'error':'UNEXPECTED_RESPONSE'}
-    text = markdown(report)
-    (directory/'report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
-    (directory/'report.md').write_text(text, encoding='utf-8')
-    if os.environ.get('GITHUB_STEP_SUMMARY'):
-        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
-            summary.write(text)
-    print('Clinic Map Search Console: ' + report['status'])
-    return 0 if report['status'] == 'success' and report['keywordPilot']['status'] == 'success' else 1
-
-if __name__ == '__main__':
-    raise SystemExit(main())
-},
+             'expression': r'^https://map\.clinicinkorea\.com/guides/[a-z0-9-]+/?$'},
         ]}],
     }
     response = request_json(SITE_ENDPOINT + '/searchAnalytics/query', body, token, timeout=12)
@@ -306,6 +235,9 @@ def collect(env=os.environ, now=None, *, include_pilot=False, include_editorial=
         report['limitations'][0] = ('Pilot covers two exact queries only. Breakdowns are bounded to ten rows '
                                     'per dimension and do not necessarily sum to query totals. '
                                     'Page parameters are omitted. URL Inspection reports Google’s stored index.')
+    if include_editorial:
+        report['editorialCandidates'] = editorial_candidates(token, *windows['recent28'])
+        report['limitations'][0] += ' Editorial opt-in includes up to 100 finalized guide query/page rows.'
     return report
 
 def markdown(report):
