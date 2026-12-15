@@ -10,3 +10,9 @@
 ## Google Cloud 연결 확인
 
 기존 WordPress와는 별도 편집 실행 작업으로 구성한다. 기존 Scheduler 주간 예약은 한 회차가 GSC 읽기부터 PR 검증과 DM까지 성공한 뒤 교체한다. Cloud Run 런타임에서 GSC 속성 읽기, 비공개 작업 자격 증명, 이 저장소의 브랜치·초안 PR 작성 권한, Slack 개인 DM 권한을 각각 검증한다. 자격 증명은 운영 비밀 저장소에서 주입하고, 동일 주간 실행을 겹치지 않게 검증한다. 슬랙 알림 실패는 공개 채널로 재전송하지 않는다. 이 문서는 Google Cloud 연결 및 실사용 배포를 확인한 기록이 아니다.
+
+## 일회성 연결 검증
+
+저장소 루트에서 `docker build -f scripts/editorial/Dockerfile.smoke .`로 이미지를 빌드한다. 이 이미지는 별도 Cloud Run Job에서 수동 실행하고 태스크 1개, 재시도 0회로 설정한다. 기존 WordPress 서비스나 Scheduler에 연결하지 않는다. GSC 읽기 전용 OAuth 변수 세 개와 `CLINIC_MAP_SLACK_BOT_TOKEN`은 Secret Manager에서 주입한다. Slack 앱은 대상 사용자와 DM을 열고 메시지를 게시할 수 있어야 한다.
+
+실행 성공 로그와 개인 DM의 검증 메시지를 함께 확인한다. GSC 데이터가 비어 있으면 0행으로 보고하며, GSC 읽기 실패 시 Slack 발송 단계에 도달하지 않는다. Slack 응답에서 대상 개인 채널과 메시지 타임스탬프를 확인한 경우에만 성공으로 기록한다. 메시지에는 집계 기간과 행 수만 담는다. 이 검증으로 주제 선정·원고·PR 자동 생성이 가동된 것으로 처리하지 않는다.
