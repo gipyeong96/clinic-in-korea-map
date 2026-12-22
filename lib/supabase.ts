@@ -189,14 +189,22 @@ export async function getClinicById(id: string, options:{throwOnError?:boolean; 
     : supabase.from('clinics').select('*, categories(*), locations(*)');
   // Public ISR retries on a later visit, so bound each upstream attempt here.
   const readSingle = (query: ReturnType<typeof clinicQuery>) => {
-    if (options.detailPage) query.retry(false).abortSignal(AbortSignal.timeout(8_000));
+    if (options.detailPage) {
+      return query.retry(false).abortSignal(AbortSignal.timeout(8_000)).maybeSingle();
+    }
     return query.single();
+  };
+  const checkReadError = (error: { code: string } | null, status: number) => {
+    if (!error || !options.throwOnError) return;
+    if (!options.detailPage && error.code === 'PGRST116') return;
+    const code = /^(?:[A-Z0-9]{5}|PGRST[0-9]{3})$/.test(error.code) ? error.code : 'unavailable';
+    throw new Error(`Unable to refresh clinic profile (status=${status}, code=${code})`);
   };
   const record=unifiedClinicRecord(id);
   if(record){
     const fallback=mockClinics.find(c=>c.id===record.id)||additionalGoldmanClinic(record.id);
-    const {data,error}=await readSingle(clinicQuery().eq('hira_code',record.hira));
-    if(error&&options.throwOnError&&error.code!=='PGRST116')throw new Error('Unable to refresh clinic profile');
+    const {data,error,status}=await readSingle(clinicQuery().eq('hira_code',record.hira));
+    checkReadError(error, status);
     // Public evidence stays attached to its original source. Branch contact and
     // visit details come from the verified English branch directory.
     return {...fallback,...data,id:record.id,hira_code:record.hira,name_en:fallback.name_en,name_ko:fallback.name_ko,
@@ -216,10 +224,10 @@ export async function getClinicById(id: string, options:{throwOnError?:boolean; 
   } else {
     query = query.eq('hira_code', id);
   }
-  const { data, error } = await readSingle(query);
+  const { data, error, status } = await readSingle(query);
   if (error) {
     // ISR must retain the last good page on outages, never replace it with 404.
-    if(options.throwOnError&&error.code!=='PGRST116')throw new Error('Unable to refresh clinic profile');
+    checkReadError(error, status);
     console.error('Supabase getClinicById error:', error);
     return null;
   }
