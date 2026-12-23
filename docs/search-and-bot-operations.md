@@ -39,3 +39,11 @@ SELECT multiIf(log_attributes['request.path']='/rest/v1/rpc/nearby_clinics_page'
 5. 스크래핑 의심은 Vercel Firewall에서 경로·반복량·현재 규칙 결과를 먼저 관찰한다. 방어 조치가 필요하면 근거가 있는 패턴에만 로그 관찰 후 제한을 검토하고 환자 접근·검색/인용 크롤러·전화 및 길찾기를 확인한다. 공개 상세의 기본 대응은 기존 Vercel Firewall이다. BotID는 브라우저 전용 고비용 API의 남용 근거가 생기면 다시 검토한다. 광범위한 챌린지, 별도 프록시, 유료 옵션은 별도 운영 결정으로 다룬다.
 
 검증 사례는 [12월 11일 강남역 장애 기록](https://github.com/gipyeong96/cheolsu-orchestrator/blob/main/wiki/04_RUNBOOKS/verification_and_deploy.md#2026-12-11-강남역-주변-검색-장애)을 참조한다.
+
+## 2026-12-23 비캐시 전송량과 SemrushBot
+
+- 공개 상세는 서버 Data Cache와 페이지 ISR을 사용한다. 기본 상세 데이터와 HTML/RSC는 6시간, 시험 대상 상세 데이터는 24시간이다. 상세용 Supabase 조회는 필요한 컬럼을 명시한다. 1시간으로 일괄 단축하면 갱신이 더 잦아질 수 있다. 여러 병원 ID는 각자 캐시 키를 쓰므로 상세 방문 수로 DB 호출 절감량을 추정하지 않는다.
+- 역 목록을 확대할 때는 반복 유입이 확인된 역의 공용 기본 첫 페이지만 소규모로 시험한다. RPC 반환 필드와 응답 크기를 먼저 확인하고 검색어·필터·개인 위치 요청은 기존 범위를 따른다.
+- 12/22 17:45~12/23 10:09 KST Vercel 분류에서 Semrush 상세 요청 3,189건 중 2,448건이 MISS였다. 영문 운영 호스트의 `/clinics/detail/`에서 `SemrushBot/`만 차단했고 활성 규칙과 일반 상세 200을 확인했다. 적용 직후 차단 건수와 전송량 절감은 미확인이다.
+- 같은 길이·시간대의 전후 구간에서 새 방화벽 규칙의 방어 이벤트와 Vercel 상세 경로 HIT/MISS/STALE을 비교한다. Supabase에서는 [읽기 전용 집계 SQL](../scripts/diagnostics/public-read-egress.sql)로 402·5xx·상세 조회·역 RPC를 보고, 비캐시 전송량은 사용량 화면의 실측으로 별도 비교한다. Vercel HIT 비율은 Supabase 캐시 적중률이 아니다. 상세 집계는 지정한 SELECT 형태에 한정된다. 응답 시간 필드의 관측 건수가 적으면 지연 비교에 그 범위를 명시한다.
+- [Next.js 14 Data Cache 참고](https://nextjs.org/docs/14/app/api-reference/functions/unstable_cache) · [Vercel Firewall 관측](https://vercel.com/docs/vercel-firewall/firewall-observability) · [Semrush 크롤러](https://www.semrush.com/bot/)
