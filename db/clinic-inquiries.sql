@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS clinic_inquiries (
     contact_phone VARCHAR(40),
     marketing_consent BOOLEAN NOT NULL DEFAULT FALSE,
     marketing_consent_at TIMESTAMP WITH TIME ZONE,
-    source VARCHAR(30) NOT NULL DEFAULT 'web_form' CHECK (source IN ('web_form', 'gmail')),
+    source VARCHAR(30) NOT NULL DEFAULT 'web_form' CHECK (source IN ('web_form', 'gmail', 'naver_mail')),
     status VARCHAR(30) NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'diagnosed', 'approved', 'applied', 'replied', 'closed')),
     diagnosis_summary TEXT,
     proposed_changes JSONB NOT NULL DEFAULT '{}'::jsonb,
