@@ -37,3 +37,11 @@
 - GA4에는 실제 병원 주소나 진료과·검색어 대신 화면 유형만 보낸다.
 - 판단 기준과 검증 절차는 [검색 유입과 봇 운영](docs/search-and-bot-operations.md)을 따른다.
 - 공개 데이터 캐시나 봇 차단을 바꿀 때는 [전송량 검증 절차](docs/search-and-bot-operations.md#2026-12-23-비캐시-전송량과-semrushbot)를 사용한다.
+
+## Repository workflow and clinic inquiry operations — 2026-12-28
+
+- **Workspace split:** Edit, build, and push source code ONLY from the clean local Git clone (`/Users/icam/Projects/clinic-in-korea-map`). Treat the Dropbox folder solely as read-only archive storage for large raw HIRA datasets (`data/*.xlsx`, `data/merged_clinics.json`) and brand assets; never commit `node_modules/`.
+- **Official inquiry channel:** Use `jowilder96@gmail.com` and `/feedback` (`POST /api/inquiries` → Supabase `clinic_inquiries`). Do NOT reintroduce `shamaim0604@naver.com` in UI or legal pages. Keep SEO `naver-site-verification` and Naver search referrers in `lib/measurement.ts`.
+- **Privacy & NC Consulting leads:** `clinic_inquiries` is strictly INSERT-only for public roles (never chain `.select()` after public `.insert()`), and `clinic_manual_edits` is `service_role`-only. Do not send marketing/sales materials to leads unless `marketing_consent = true` and approved.
+- **Approval & cache safety:** Never modify `clinics` or send outbound emails without explicit user approval. Default to `--dry-run` in `scripts/apply-clinic-edit.mjs`, never touch `is_premium` or unspecified columns, log approved edits in `clinic_manual_edits`, and refresh only the single clinic cache via `/api/admin/revalidate-clinic` (`public-clinic-detail:<id>`).
+- **Operational procedures:** Follow `.agents/skills/clinic-map-inquiry-ops/SKILL.md` and `docs/clinic-inquiry-operations.md` for triaging clinic correction and missing-listing requests.

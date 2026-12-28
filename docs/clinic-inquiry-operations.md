@@ -21,16 +21,16 @@
 
 ---
 
-## 2. 최초 1회 설정 (필수 / 권장)
+## 2. 최초 1회 설정 (완료 — 2026-12-28 기준)
 
-1. **Supabase SQL 실행 (필수)**
-   - Supabase SQL Editor에서 [db/clinic-inquiries.sql](../db/clinic-inquiries.sql) 내용을 붙여넣어 1회 실행합니다.
+1. **Supabase SQL 실행 완료 (`0da6719`)**
+   - `clinic_inquiries`(`source`에 `'naver_mail'` 포함), `clinic_manual_edits` 테이블 및 RLS 정책이 운영 DB에 반영되어 있습니다.
    - `anon` / `authenticated` 역할은 `clinic_inquiries`에 `INSERT`만 가능하며, 리드 이메일·전화번호 조회는 로컬 `.env.local`의 `SUPABASE_SERVICE_ROLE_KEY`로만 수행합니다.
-2. **단일 병원 즉시 캐시 갱신 키 설정 (선택 권장)**
-   - Vercel 프로젝트(`clinic-in-korea-map`)와 로컬 `.env.local`에 동일한 `REVALIDATE_SECRET` 값을 추가합니다.
-   - 미설정 시에도 기본 캐시 주기(일반 6시간 / 시험 24시간) 후 자동 갱신됩니다.
-3. **브랜치 배포**
-   - `feat/clinic-inquiry-lead-workflow` 브랜치를 PR로 검토·머지하면 `map.clinicinkorea.com`에 반영됩니다.
+2. **단일 병원 즉시 캐시 갱신 키 등록 완료**
+   - Vercel 프로젝트(`clinic-in-korea-map`, `production`/`preview`)와 로컬 `.env.local`에 동일한 `REVALIDATE_SECRET` 값이 등록되어 있습니다.
+3. **운영 배포 및 기존 네이버 메일 이관 완료 (`3baa7c6`, `0da6719`)**
+   - `map.clinicinkorea.com`에 `/feedback` 구조화 접수 폼, `/api/inquiries`, `/api/admin/revalidate-clinic`가 배포되었습니다.
+   - 기존 네이버 메일(`shamaim0604@naver.com`) 5건(`에스비피부과의원`, `루엘의원`, `너와의원`, `닥터파마니의원`, `그대고운피부과의원`) 이관·DB 반영·감사 로그 기록·Google Sheets 동기화 및 Gmail 회신 초안 4건 생성을 완료했습니다.
 
 ---
 
@@ -61,3 +61,15 @@
 - 승인된 수동 수정은 모두 `clinic_manual_edits` 테이블에 `hira_code`, `before_data`, `after_data`, `note`와 함께 기록됩니다.
 - 추후 분기별 HIRA 데이터 재적재 전, `clinic_manual_edits` 목록을 확인해 수동 보정한 병원명·주소·좌표가 덮어쓰이지 않도록 보존하세요.
 - `scripts/apply-clinic-edit.mjs`는 명시한 컬럼만 수정하며 `is_premium` 등 미지정 컬럼은 절대 건드리지 않습니다.
+
+---
+
+## 5. 실전 트러블슈팅 및 운영 체크리스트
+
+- **Git 로컬 클론 vs Dropbox 원본 데이터 역할 분리**: 소스 코드 편집·빌드·push는 `/Users/icam/Projects/clinic-in-korea-map`에서만 수행합니다. Dropbox 폴더는 HIRA 원본 엑셀 12종(`data/*.xlsx`)·`merged_clinics.json` 등 대용량 자산 보관 전용이며, `.gitignore`의 `node_modules/` 규칙으로 하위 폴더 `node_modules` 추적을 막습니다.
+- **Supabase `57014 statement timeout` 회피 조회 순서**: 대량 `clinics` 테이블에서 다중 컬럼 `or=(...ilike...)`와 무인덱스 `telephone=eq.*` 조건은 타임아웃을 유발합니다. **① `hira_code`/`id` → ② 단일 `name_ko=ilike.*<term>*` 또는 도로명 `address_ko=ilike.*<road>*` → ③ 로컬 Dropbox `data/merged_clinics.json`** 순서로 조회하세요.
+- **자동 로마자 `name_en` 미노출 오인 주의**: DB 누락으로 단정하기 전 기계 로마자 표기를 먼저 확인합니다. (실제 사례: 송파구 `에스비피부과의원`이 `Eseubi Dermatology Clinic`으로 등록되어 목록에서 찾기 어려웠던 건 → `SB Dermatology Clinic`으로 보정)
+- **SPF 발송 경고 메일 검증 원칙**: 메일 헤더에 SPF 경고(예: `너와의원` 네이버 경고)가 있어도 즉시 기각하거나 그대로 신뢰하지 말고, 공식 홈페이지의 주소·전화·브랜드명과 교차 검증 후 반영합니다.
+- **비프리미엄(일반) 프로필 외부 링크 정책**: 공공데이터(HIRA) 기반 일반 프로필에는 외부 홈페이지 링크·별도 예약 안내 문구를 임의로 노출하지 않으며, 회신 초안에도 해당 정책을 정중히 안내합니다.
+- **공개 `POST /api/inquiries` INSERT-only RLS 주의**: 공개 `anon` 역할에는 `SELECT` 권한이 없으므로 `.insert(row)` 뒤에 `.select()`를 체이닝하지 마세요.
+- *(별도 참고)* `gipyeong96/clinic-in-korea-map`의 `Clinic Map Search Console` GitHub Action 실패 알림(2026-12-14~)은 별도로 점검이 필요합니다.
