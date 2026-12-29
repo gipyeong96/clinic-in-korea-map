@@ -5,6 +5,7 @@ export const careGuides=[
  {slug:'choose-urology-clinic-gangnam',tag:'CHOOSING A CLINIC',title:'How to choose a urology clinic in Gangnam',description:'Compare reported specialists, services, location and what to confirm before visiting.'},
  {slug:'find-a-dentist-in-korea',tag:'FINDING A DENTIST',title:'How to find a dentist in Korea',description:'Find dental clinics near your location or station, compare directory information and prepare questions about language, appointments and costs.'},
  {slug:'weekend-clinics-seoul',tag:'WEEKEND VISITS',title:'Finding Saturday and Sunday clinics in Seoul',description:'Search reported weekend hours in Gangnam-gu, Seocho-gu and the Jamsil area, and confirm reception before visiting.'},
+ {slug:'clinic-receipts-for-insurance-in-korea',tag:'VISIT PAPERWORK',title:'How to ask for a clinic receipt in Korea for an insurance claim',description:'Ask your insurer which documents it accepts, then request a clinic receipt and an itemized bill if needed. Confirm the language, format and collection options before you leave.'},
 ];
 export function contextualCareGuides(context:{weekend?:string;department?:string;location?:string;specialist?:boolean;registered?:boolean;stage?:'results'|'profile'|'nearby'}){
  const visit=careGuides[0],information=careGuides[1],local=careGuides[2];
