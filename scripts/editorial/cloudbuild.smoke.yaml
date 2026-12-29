@@ -1,0 +1,6 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '-f', 'scripts/editorial/Dockerfile.smoke', '-t', '${_IMAGE}', '.']
+images:
+  - '${_IMAGE}'
+timeout: 600s

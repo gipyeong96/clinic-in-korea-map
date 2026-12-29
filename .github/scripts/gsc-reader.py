@@ -1,4 +1,5 @@
 """Read Clinic Map search metrics for a fixed property and explicit pilot targets."""
+import re
 import datetime as dt
 import json
 import math
@@ -175,7 +176,33 @@ def pilot_markdown(pilot):
               f"Robots: {inspection.get('robotsTxtState') or 'unavailable'}; indexing: {inspection.get('indexingState') or 'unavailable'}"]
     return lines
 
-def collect(env=os.environ, now=None, *, include_pilot=False):
+def editorial_candidates(token, start, end):
+    """Return guide-level topics to the caller only, outside the routine report."""
+    body = {
+        'startDate': start.isoformat(), 'endDate': end.isoformat(),
+        'type': 'web', 'dataState': 'final', 'dimensions': ['page', 'query'],
+        'aggregationType': 'byPage', 'rowLimit': 100,
+        'dimensionFilterGroups': [{'filters': [
+            {'dimension': 'page', 'operator': 'includingRegex',
+             'expression': r'^https://map\.clinicinkorea\.com/guides/[a-z0-9-]+/?$'},
+        ]}],
+    }
+    response = request_json(SITE_ENDPOINT + '/searchAnalytics/query', body, token, timeout=12)
+    result = []
+    for row in response.get('rows', []):
+        keys = row.get('keys', [])
+        if len(keys) != 2 or not re.fullmatch(
+            r'https://map\.clinicinkorea\.com/guides/[a-z0-9-]+/?', keys[0]
+        ):
+            continue
+        result.append({'page': keys[0], 'query': keys[1],
+                       'clicks': row['clicks'], 'impressions': row['impressions'],
+                       'position': row['position']})
+    return {'status': 'success' if result else 'no_rows',
+            'start': start.isoformat(), 'end': end.isoformat(), 'rows': result}
+
+
+def collect(env=os.environ, now=None, *, include_pilot=False, include_editorial=False):
     names = ['CLINIC_MAP_GSC_CLIENT_ID', 'CLINIC_MAP_GSC_CLIENT_SECRET', 'CLINIC_MAP_GSC_REFRESH_TOKEN']
     if any(not env.get(name) for name in names):
         raise ReadFailure('MISSING_GSC_SECRET')
@@ -208,6 +235,9 @@ def collect(env=os.environ, now=None, *, include_pilot=False):
         report['limitations'][0] = ('Pilot covers two exact queries only. Breakdowns are bounded to ten rows '
                                     'per dimension and do not necessarily sum to query totals. '
                                     'Page parameters are omitted. URL Inspection reports Google’s stored index.')
+    if include_editorial:
+        report['editorialCandidates'] = editorial_candidates(token, *windows['recent28'])
+        report['limitations'][0] += ' Editorial opt-in includes up to 100 finalized guide query/page rows.'
     return report
 
 def markdown(report):
