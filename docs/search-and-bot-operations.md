@@ -47,3 +47,23 @@ SELECT multiIf(log_attributes['request.path']='/rest/v1/rpc/nearby_clinics_page'
 - 12/22 17:45~12/23 10:09 KST Vercel 분류에서 Semrush 상세 요청 3,189건 중 2,448건이 MISS였다. 영문 운영 호스트의 `/clinics/detail/`에서 `SemrushBot/`만 차단했고 활성 규칙과 일반 상세 200을 확인했다. 적용 직후 차단 건수와 전송량 절감은 미확인이다.
 - 같은 길이·시간대의 전후 구간에서 새 방화벽 규칙의 방어 이벤트와 Vercel 상세 경로 HIT/MISS/STALE을 비교한다. Supabase에서는 [읽기 전용 집계 SQL](../scripts/diagnostics/public-read-egress.sql)로 402·5xx·상세 조회·역 RPC를 보고, 비캐시 전송량은 사용량 화면의 실측으로 별도 비교한다. Vercel HIT 비율은 Supabase 캐시 적중률이 아니다. 상세 집계는 지정한 SELECT 형태에 한정된다. 응답 시간 필드의 관측 건수가 적으면 지연 비교에 그 범위를 명시한다.
 - [Next.js 14 Data Cache 참고](https://nextjs.org/docs/14/app/api-reference/functions/unstable_cache) · [Vercel Firewall 관측](https://vercel.com/docs/vercel-firewall/firewall-observability) · [Semrush 크롤러](https://www.semrush.com/bot/)
+
+## 2026-12-29 운영 인계 요약 (철수 → 엘파바)
+
+- **Supabase Pro 전환 및 HTTP 402 해소**: 12/24 Supabase 비캐시 전송량이 `5.578GB / 5GB`에 도달해 HTTP 402가 발생했고, 12/24 Supabase Pro 전환 후 해소되었다. 12/29 기준 최근 24시간 Supabase 엣지 로그 161,217건 중 402는 `0건`이었으며, Chrome으로 잠실역 1km 비뇨의학과 18곳과 골드만 잠실점 상세(주소·길찾기) 정상 동작을 확인했다.
+- **운영비 목표**: Vercel·Supabase·Google Cloud 합산 **월 3만 원 이하** 관리. Vercel은 팀 전체 청구액과 영문 맵 사용분을 구분해 집계한다.
+
+### 적용된 봇 방어 이력
+
+| 시점 | 적용한 조치 | 확인한 전후 결과 / 근거 |
+| --- | --- | --- |
+| 10/28 | `meta-externalagent` Vercel 방화벽·`robots.txt` 제한 + 상세 페이지 1시간 캐시 (PR #67) | 변경 전 12시간 CDN 약 10.3만 건 중 해당 봇 약 8.6만 건. 적용 후 대상 403, Googlebot·OAI-SearchBot·PerplexityBot·Facebook 미리보기 200. 상세 캐시 MISS → HIT 확인 |
+| 11/22~28 | `GPTBot`·`Reflectionbot`·`Amazonbot`(약 2.2만)·`SE Ranking`(약 2.6만) 차단 + 싱가포르 특정 연결 패턴 브라우저 검증 (`Googlebot`·`Bingbot`·`OAI-SearchBot` 허용 유지; PR #115) | 싱가포르 패턴 규칙 적용 전후 각 2분 비교: 허용 32→0건, 브라우저 검증 0→8건. 장기 절감 효과는 동일 기간 대조로 추가 확인 필요 |
+| 12/23 | `/clinics/detail/` 경로에서만 `SemrushBot` 차단 (PR #120) | 차단 직후 일반 접속 200. 13~17시 표본 상세 조회 3,019→2,063건(-31.7%), 역 주변 조회 731→975건(+33.4%). SemrushBot 단독 절감량은 미확인 |
+
+### 인계 후 4가지 운영 기준
+
+1. **Search Console Action (`clinic-search-console.yml`)**: 12/28 보고서에서 `REAUTH_REQUIRED` 확인. 외부 OAuth 앱이 `Testing` 상태라 갱신 토큰이 7일마다 만료된다. 평일 오전 5시 KST 영문 맵 검색 성과 보고서용으로 오전 9시 개발 워크플로와 별개다. 재인증 절차는 [Search Console cloud read](search-console-cloud.md#reauthorization--manual-validation-procedure)를 따른다.
+2. **24시간 상세 캐시·역 주변 60초 캐시 유지 및 확대**: 상세 기본 6시간, 12곳 상세 데이터 24시간 시험, 강남역·잠실역 기본 첫 페이지 60초를 유지한다. 동일 시간대 Vercel HIT/MISS, Supabase 조회·비캐시 전송량, 오류·갱신 지연을 대조한 뒤 반복 조회가 많은 역의 기본 첫 페이지만 소규모로 확대한다.
+3. **한국어 맵(`map.gipyeong.com`, `gipyeong-clinic-finder-ko`) DB 공유 확인 원칙**: 한·영문 맵은 Git 저장소와 Vercel 배포가 별도이며, 양쪽 운영 `SUPABASE_URL`이 비공개(`sensitive`)라 동일 `clinics` 테이블 공유 여부는 미확인이다. 스키마·RPC·공통 병원 레코드를 수정하기 전에 양쪽 프로젝트 참조를 대조하고, 공유가 확인되면 두 사이트의 검색·상세를 함께 검증한다.
+4. **리드·프리미엄 파트너**: 기존 운영 자료는 골드만 5개 지점 노출 기준뿐이며 별도 리드 시트는 없었다. 향후 병원 수정·미노출 문의와 NC Consulting 리드는 [병원 문의·리드 운영 가이드](clinic-inquiry-operations.md)(`clinic_inquiries` + Google Sheets)로 통합 관리한다.

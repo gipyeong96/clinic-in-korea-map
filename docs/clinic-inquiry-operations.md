@@ -72,4 +72,4 @@
 - **SPF 발송 경고 메일 검증 원칙**: 메일 헤더에 SPF 경고(예: `너와의원` 네이버 경고)가 있어도 즉시 기각하거나 그대로 신뢰하지 말고, 공식 홈페이지의 주소·전화·브랜드명과 교차 검증 후 반영합니다.
 - **비프리미엄(일반) 프로필 외부 링크 정책**: 공공데이터(HIRA) 기반 일반 프로필에는 외부 홈페이지 링크·별도 예약 안내 문구를 임의로 노출하지 않으며, 회신 초안에도 해당 정책을 정중히 안내합니다.
 - **공개 `POST /api/inquiries` INSERT-only RLS 주의**: 공개 `anon` 역할에는 `SELECT` 권한이 없으므로 `.insert(row)` 뒤에 `.select()`를 체이닝하지 마세요.
-- *(별도 참고)* `gipyeong96/clinic-in-korea-map`의 `Clinic Map Search Console` GitHub Action 실패 알림(2026-12-14~)은 별도로 점검이 필요합니다.
+- *(별도 참고)* `gipyeong96/clinic-in-korea-map`의 `Clinic Map Search Console` GitHub Action 실패(2026-12-14~)는 12/28 보고서에서 `REAUTH_REQUIRED`(외부 OAuth `Testing` 7일 만료)로 확인되었습니다. 재인증 및 수동 검증 절차는 [search-console-cloud.md](search-console-cloud.md#reauthorization--manual-validation-procedure)를 따릅니다.

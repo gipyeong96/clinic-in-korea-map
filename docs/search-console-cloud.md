@@ -30,3 +30,30 @@ authorized by this workflow. Do not overwrite secrets automatically.
 References:
 - https://developers.google.com/webmaster-tools/v1/searchanalytics/query
 - https://developers.google.com/identity/protocols/oauth2#expiration
+
+## Reauthorization & manual validation procedure
+
+On 2026-12-28, `Clinic Map Search Console` failed with `REAUTH_REQUIRED`
+because the external OAuth app is in `Testing` mode (refresh tokens expire
+after 7 days). Keep the shared Google app unpublished and keep its branding
+unchanged; do not overwrite GitHub secrets automatically.
+
+1. **Issue a fresh read-only refresh token** using account `jowilder96@gmail.com`
+   for the existing `CLINIC_MAP_GSC_CLIENT_ID` and `CLINIC_MAP_GSC_CLIENT_SECRET`:
+   - Required scope (exact single scope — extra scopes trigger `READ_ONLY_SCOPE_NOT_CONFIRMED`):
+     `https://www.googleapis.com/auth/webmasters.readonly`
+   - Use offline consent (`access_type=offline`, `prompt=consent`), e.g. in
+     Google OAuth 2.0 Playground with "Use your own OAuth credentials" enabled.
+2. **Update the GitHub Actions secret** manually:
+   - Open `https://github.com/gipyeong96/clinic-in-korea-map/settings/secrets/actions`
+   - Replace `CLINIC_MAP_GSC_REFRESH_TOKEN` with the newly issued token.
+3. **Run manual validation (`workflow_dispatch`)**:
+   - Open `https://github.com/gipyeong96/clinic-in-korea-map/actions/workflows/clinic-search-console.yml`
+   - Click **Run workflow** on `main` and confirm:
+     - `Status: success`
+     - `checkedAt` and finalized `recent7` / `previous7` / `recent28` dates
+     - `clinic-map-gsc-<run_id>` artifact (`report.md` / `report.json`) uploaded.
+   - To eliminate recurring 7-day reauthorization in the future without touching
+     the shared OAuth app, consider a dedicated read-only GCP Service Account
+     granted Search Console access on `https://map.clinicinkorea.com/` (separate
+     approved change).
