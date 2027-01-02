@@ -21,6 +21,7 @@ export default function FeedbackLinks() {
     <div className="mt-2 flex flex-wrap justify-center gap-x-6 gap-y-1">
       <Link
         href={id ? clinicCorrectionLink(id) : '/feedback?type=correction'}
+        prefetch={false}
         className="inline-flex min-h-11 items-center underline hover:text-white"
       >
         Report incorrect information
@@ -28,6 +29,7 @@ export default function FeedbackLinks() {
       {listDept && listArea ? (
         <Link
           href={missingListingLink(listDept, listArea)}
+          prefetch={false}
           className="inline-flex min-h-11 items-center underline hover:text-white"
         >
           Clinic missing from this list?
@@ -35,6 +37,7 @@ export default function FeedbackLinks() {
       ) : (
         <Link
           href="/feedback?type=missing_listing"
+          prefetch={false}
           className="inline-flex min-h-11 items-center underline hover:text-white"
         >
           Clinic missing from a list?
@@ -42,6 +45,7 @@ export default function FeedbackLinks() {
       )}
       <Link
         href="/feedback?type=suggestion"
+        prefetch={false}
         className="inline-flex min-h-11 items-center underline hover:text-white"
       >
         Suggest a feature

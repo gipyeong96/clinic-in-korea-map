@@ -216,7 +216,7 @@ export default async function ClinicDetail({ params }: ClinicDetailProps) {
             )}
           {nearest&&<div className="rounded-lg bg-slate-50 p-3 space-y-1 text-sm"><Link href={`/clinics/${focusSlug}/${nearest.slug}`} className="inline-flex min-h-11 items-center underline font-semibold">Nearby station: {nearest.name}</Link><p>{Math.round(nearest.distance).toLocaleString()} m straight-line distance · official station coordinates</p><InlineHelp label="About this distance">Distance is measured from official station coordinates, not an exit or walking route.</InlineHelp></div>}
           <div className="flex flex-wrap items-start gap-3 border-t pt-3"><SaveClinic clinic={snapshot}/><ShareClinic name={name} url={`${SITE_URL}${clinicPath(clinic)}`}/></div>
-          <Link href={clinicCorrectionLink(clinic.hira_code||String(clinic.id))} className="inline-flex min-h-11 items-center underline text-sm">Report incorrect information for this clinic</Link>
+          <Link href={clinicCorrectionLink(clinic.hira_code||String(clinic.id))} prefetch={false} className="inline-flex min-h-11 items-center underline text-sm">Report incorrect information for this clinic</Link>
         </section>
 
         <nav aria-label="Clinic page sections" className="flex flex-wrap gap-2 text-sm"><a href="#visit-details" className="min-h-11 inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-4 font-semibold text-blue-900">Contact & directions</a><a href="#clinic-information" className="min-h-11 inline-flex items-center rounded-full border border-violet-200 bg-violet-50 px-4 font-semibold text-violet-900">Departments & clinic information</a></nav>
